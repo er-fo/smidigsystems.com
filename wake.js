@@ -203,12 +203,15 @@ export async function hover(section) {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = performance.now(); wake(); }).observe(canvas);
   new ResizeObserver(measure).observe(section); document.fonts.ready.then(measure);
   document.addEventListener('visibilitychange', wake); calm.onchange = wake;
+  // over text the drone holds its angle and the air is let go
+  const letGo = () => { touch.on = false; wake(); };
   section.addEventListener('pointermove', e => {
     if (calm.matches || e.pointerType === 'touch') return;
+    if (e.target.closest('.words,.key')) return letGo();
     const b = canvas.getBoundingClientRect(); aim[0] = (e.clientX / innerWidth - .5) * .16; aim[1] = (e.clientY / innerHeight - .5) * -.09;
     touch[0] = e.clientX - b.left; touch[1] = e.clientY - b.top; touch.on = true; wake();
   });
-  section.addEventListener('pointerleave', () => { aim.fill(0); touch.on = false; wake(); });
+  section.addEventListener('pointerleave', letGo);
   const button = section.querySelector('button');
   if (button) {
     button.hidden = calm.matches;
