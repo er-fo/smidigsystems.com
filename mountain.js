@@ -5,13 +5,14 @@ layout(location=0) in vec3 at;
 layout(location=1) in float ink;
 uniform float aspect, px, settle, push, near;
 uniform vec2 mouse, fit;
+uniform float high;
 uniform vec4 words[2];
 out float opacity;
 float rnd(float n){return fract(sin(n*1.193)*4375.13);}
 void main(){
   float h=rnd(float(gl_VertexID)+.3),s=ink*2.55;
-  vec3 p=vec3((at.x-.5)*5.,(at.y-.5)*2.5,at.z*6.);
-  vec2 q=p.xy*fit.x+vec2(0.,fit.y)+.023*mouse*(1.-p.z);
+  vec3 p=vec3((at.x-.5)*5.,(at.y-.5)*2.5*high,at.z*6.);
+  vec2 q=p.xy*fit.x+vec2(0.,fit.y)+.023*mouse*(1.-min(p.z,3.3));
   float up=smoothstep(h*.52,h*.52+.48,settle);
   q+=vec2(.042*sin(h*62.+p.x*4.),-.22)*(1.-up);
   s*=up;
@@ -43,9 +44,10 @@ export async function mountain(header) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const u = Object.fromEntries(['aspect', 'px', 'settle', 'push', 'near', 'mouse', 'fit', 'words'].map(n => [n, gl.getUniformLocation(program, n)]));
+  const u = Object.fromEntries(['aspect', 'px', 'settle', 'push', 'near', 'mouse', 'fit', 'high', 'words'].map(n => [n, gl.getUniformLocation(program, n)]));
   // A tall screen has a picture of its own, with the whole top in it. The same line stands in style.css and in the pages.
   const tall = matchMedia('(max-width:760px) and (max-aspect-ratio:13/10),(max-aspect-ratio:1/1)');
+  const HIGH = 1.75;                                               // this picture's height, against the wide one's
   let count = 0, shown;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   async function load() {
@@ -65,15 +67,19 @@ export async function mountain(header) {
   const wake = () => { if (seen && !frame) frame = requestAnimationFrame(draw); };
   function measure() {
     w = canvas.clientWidth; h = canvas.clientHeight;
+    const below = parseFloat(getComputedStyle(header).getPropertyValue('--below')) || 0, view = h - below;     // what the screen shows of it
     const dpr = Math.min(devicePixelRatio, 3, Math.sqrt(4300000 / w / h));
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); px = dpr * Math.max(dpr > 1.5 ? .8 : 1.33, h * .00225);
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); px = dpr * Math.max(dpr > 1.5 ? .8 : 1.33, view * .00225);
     const o = canvas.getBoundingClientRect().top;
     words = lines.flatMap(e => { const b = e.getBoundingClientRect(); return [(2 * b.left - w) / h, 1 - 2 * (b.bottom - o) / h, (2 * b.right - w) / h, 1 - 2 * (b.top - o) / h]; });
     words[7] = Math.max(words[7], words[1]);                       // no strip of rock between the logo and the line under it
-    // The top stands clear of the words, and the picture reaches the foot of the screen.
     const under = words[5];
-    if (shown) { const top = under - .1, s = Math.max((top + 1.03) / 1.93, w / h * .515); fit = [s, top - .93 * s]; }
-    else { const s = Math.max(1.05, w / h * .53); fit = [s, h < 541 ? Math.min(-.04, under - .07 - .095 * s) : -.04]; }
+    if (shown) {
+      // The top stands clear of the words, and the ground goes on past the foot of the screen, behind a floating address bar.
+      const top = (1 - under) * h / 2 + .05 * view;
+      const unit = Math.max((view * 1.015 - top) / 1.93, (h * 1.03 - top) / (.93 + HIGH), below ? w * .345 + 16 : w * .2575);
+      fit = [2 * unit / h, 1 - 2 * (top + .93 * unit) / h];
+    } else { const s = Math.max(1.05, w / h * .53); fit = [s, view < 541 ? Math.min(-.04, under - .07 - .095 * s) : -.04]; }
     wake();
   }
   function draw(ts) {
@@ -82,7 +88,7 @@ export async function mountain(header) {
     mouse.forEach((v, i) => mouse[i] = calm.matches ? 0 : v + (aim[i] - v) * .18);
     push = calm.matches ? 0 : push + (on - push) * .18;
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(u.aspect, w / h); gl.uniform1f(u.px, px); gl.uniform1f(u.settle, settle); gl.uniform1f(u.push, push); gl.uniform1f(u.near, near); gl.uniform2fv(u.fit, fit); gl.uniform2fv(u.mouse, mouse); gl.uniform4fv(u.words, words);
+    gl.uniform1f(u.aspect, w / h); gl.uniform1f(u.px, px); gl.uniform1f(u.settle, settle); gl.uniform1f(u.push, push); gl.uniform1f(u.near, near); gl.uniform2fv(u.fit, fit); gl.uniform1f(u.high, shown ? HIGH : 1); gl.uniform2fv(u.mouse, mouse); gl.uniform4fv(u.words, words);
     gl.drawArrays(gl.POINTS, 0, count);
     canvas.style.opacity = 1;
     if (settle < 1 || (!calm.matches && (Math.abs(on - push) > .004 || mouse.some((v, i) => Math.abs(v - aim[i]) > .001)))) wake();

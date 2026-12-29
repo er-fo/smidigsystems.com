@@ -16,7 +16,10 @@ p{font-size:clamp(18px,1.58vw,32px);max-width:30em;letter-spacing:-.02em;line-he
 section,footer{padding:clamp(72px,8vw,156px) 7vw}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}
 
-header{height:100svh;min-height:440px;position:relative;background:#fff url(fjall.webp) center bottom/cover no-repeat}
+/* --below: how far a full screen goes on under the foot of the screen. Safari's address bar floats over the page there,
+   and what comes after 100svh shows behind it (103px on an iPhone with iOS 26). */
+:root{--below:0px}
+header{height:calc(100svh + var(--below));min-height:calc(440px + var(--below));position:relative;background:#fff url(fjall.webp) center bottom/cover no-repeat}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 header canvas{opacity:0;transition:opacity .15s}
 .js header{background-image:none}
@@ -29,7 +32,7 @@ nav,.base{position:absolute;inset:22px var(--pad) auto;display:flex;align-items:
 .intro{--w:min(100vw - 2*var(--pad),205svh);--dots:.0334;--shape:7116/1056}
 .intro img{width:var(--w);height:auto;aspect-ratio:var(--shape);object-fit:contain;object-position:0 100%;display:block;margin-bottom:calc(var(--w)*var(--dots))}
 h1{font-size:clamp(27px,3vw,60px);letter-spacing:-.035em;width:fit-content}
-.base{top:auto;bottom:max(22px,env(safe-area-inset-bottom));justify-content:space-between;font-size:15px}
+.base{top:auto;bottom:calc(max(22px,env(safe-area-inset-bottom)) + var(--below));justify-content:space-between;font-size:15px}
 .base .place{font-size:13px;padding:10px 15px;white-space:nowrap;gap:8px}
 .down:after{content:"↓";font-size:20px;line-height:1}
 
@@ -86,7 +89,7 @@ footer p{max-width:27em}
  nav{top:10px;gap:8px;font-size:clamp(12px,3.6vw,16px);justify-content:space-between}
  nav a{padding-block:14px;white-space:nowrap}
  .pill{padding-inline:clamp(10px,3.1vw,18px)}
- .intro{top:max(78px,11%);--w:min(100vw - 2*var(--pad),54svh);--dots:.0622;--shape:3826/2016}
+ .intro{top:max(78px,11svh);--w:min(100vw - 2*var(--pad),54svh);--dots:.0622;--shape:3826/2016}
  h1{font-size:min(7vw,46px)}
  .base{font-size:14px}
  .base a{padding:12px 15px}
@@ -111,6 +114,7 @@ footer p{max-width:27em}
  .foot{margin-top:0;padding-top:40px;font-size:14px}
  .foot span{flex-basis:100%}
 }
+@media(max-width:760px) and (max-aspect-ratio:1/1){:root{--below:140px}}
 /* on a phone, held either way, the address is a button and the small links have room for a finger */
 @media(max-width:760px) and (max-aspect-ratio:13/10),(max-aspect-ratio:1/1),(max-height:540px) and (orientation:landscape){
  .mail{padding:.85em 4.6vw;margin-top:28px;border:0;border-radius:2em;background:var(--ink);color:#fff;white-space:nowrap}
@@ -120,12 +124,13 @@ footer p{max-width:27em}
 @media(max-width:420px){.system dl{grid-template-columns:1fr}}
 /* a phone on its side: the wide page, drawn smaller */
 @media(max-height:540px) and (orientation:landscape){
- header{min-height:300px}
+ :root{--below:40px}
+ header{min-height:calc(300px + var(--below))}
  nav{top:6px;gap:22px;font-size:14px}
  nav a{padding-block:13px}
  .pill{padding-inline:16px}
- .intro{top:max(54px,17%);--w:min(100vw - 2*var(--pad),150svh)}h1{font-size:3.3vw}
- .base{font-size:14px;bottom:14px}
+ .intro{top:max(54px,17svh);--w:min(100vw - 2*var(--pad),150svh)}h1{font-size:3.3vw}
+ .base{font-size:14px;bottom:calc(14px + var(--below))}
  .base a{padding:11px 15px}
  h2,.time h2{font-size:clamp(30px,5vw,48px)}
  h3{font-size:24px;margin-top:20px}
@@ -143,10 +148,12 @@ footer p{max-width:27em}
 }
 /* A section that would stop just short of filling the screen fills it; one much shorter keeps its height.
    The extra 12% keeps the next section out of sight when the scroll stops a little off. */
-.system{min-height:max(112svh,54vw)}
-.examples{min-height:112svh}
+.system{min-height:max(112svh,100svh + var(--below),54vw)}
+.examples{min-height:max(112svh,100svh + var(--below))}
 /* a link lands one pixel in, so no hairline of the section above shows */
 main>section,footer{scroll-margin-top:-1px}
 @media(min-aspect-ratio:8/5) and (max-width:2100px),(max-width:760px) and (max-aspect-ratio:3/4){footer{min-height:calc(100svh + 2px)}}
-@media(min-aspect-ratio:37/20) and (max-width:2100px),(max-width:480px) and (orientation:portrait){.time{min-height:112svh;align-content:center}}
+/* the address bar shrinks on the way down, which leaves more to fill; the room goes under the last line */
+@media(max-width:760px) and (max-aspect-ratio:3/4){footer{min-height:max(100svh + 2px,100lvh);padding-bottom:calc(60px + 100lvh - 100svh)}}
+@media(min-aspect-ratio:37/20) and (max-width:2100px),(max-width:480px) and (orientation:portrait){.time{min-height:max(112svh,100svh + var(--below));align-content:center}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.slow{display:none}}
