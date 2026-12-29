@@ -8,6 +8,7 @@ precision highp int;
 layout(location=0) in vec3 at;
 uniform int part;            // 0 drone, 1 what hides, 2 blades, 3 blade faces, 4 tip vortices, 5 sheet, 6 worms
 uniform float psi, dot_, first, count;
+uniform float fine;          // 1 on a small drawing: one clean line of dots for each vortex, and longer worms
 uniform vec2 size;           // of the canvas, in css pixels
 uniform vec3 put;            // where the drone sits, and pixels per millimetre
 uniform vec2 turn;
@@ -51,7 +52,7 @@ vec4 show(vec3 p){
   else{
     // the dots leave room for the words and give way to the pointer
     float keep=1.;
-    for(int i=0;i<4;i++){vec4 r=words[i];if(r.z<=r.x)continue;vec2 d=max(max(r.xy-s,s-r.zw),0.);keep=min(keep,smoothstep(0.,34.,length(d)+14.*(rnd(float(gl_VertexID)+.7)-.5)));}
+    for(int i=0;i<4;i++){vec4 r=words[i];if(r.z<=r.x)continue;vec2 d=max(max(r.xy-s,s-r.zw),0.);keep=min(keep,smoothstep(0.,34.,length(d)+14.*(rnd(float(gl_VertexID)+.7)-.5))*step(.01,length(d)));}
     if(rnd(float(gl_VertexID)+9.1)>keep)return vec4(9.,9.,0.,1.);
     if(part>3){
       depth+=.25;   // the air never covers a part of the drone
@@ -91,19 +92,19 @@ void main(){
   }else if(part==4){
     // Each dot belongs to one bit of air. It leaves a blade tip, sinks, and circles the core on one of five threads.
     int k=int(mod(n,8.));vec3 hub=HUB[k/2];
-    float i=floor(n/8.),m=floor(count/8.),thread=mod(i,5.);
+    float i=floor(n/8.),m=floor(count/8.),thread=mod(i,fine>0.?1.:5.);
     float age=fract((i+.5)/m+psi/SPAN)*SPAN;
     float a=hub.z*(psi-age)+LEAD[k/2]+PI*float(k%2);
     vec2 u=vec2(cos(a),sin(a));
     float near=max(0.,dot(u,normalize(-hub.xy)));   // the side that meets the other rotors frays first
     float old=age+3.6*near*near*smoothstep(PI,PI*2.,age);
-    float fray=smoothstep(PI*3.1,PI*6.4,old),rad=1.4+6.2*sqrt(age/SPAN);
+    float fray=smoothstep(PI*3.1,PI*6.4,old),rad=(1.4+6.2*sqrt(age/SPAN))*(1.-.88*fine);
     float whirl=1.2566*thread+34.*log(1.+.8*age);
     float wave=smoothstep(PI*1.6,PI*4.6,old)*(sin(a*6.+hub.x+float(k)*2.1+age*.5)*.6+sin(a*11.-hub.y*2.+float(k)*4.)*.4);
     vec3 loose=(rnd3(n+8.2)-.5)*fray;
     float r=reach(age)+rad*cos(whirl)+5.*wave+44.*loose.x;
     p=vec3(hub.xy+u*r+vec2(-u.y,u.x)*30.*loose.y,43.6+sink(age)+rad*sin(whirl)+6.*wave*cos(a*4.+float(k))+46.*loose.z);
-    keep=.86*smoothstep(0.,.04,age)*(1.-.35*smoothstep(PI,PI*4.,age))*pow(1.-smoothstep(PI*3.4,SPAN,old),1.3);
+    keep=mix(.86*(1.-.35*smoothstep(PI,PI*4.,age)),1.,fine)*smoothstep(0.,.04,age)*pow(1.-smoothstep(PI*3.4,SPAN,old),1.3);
   }else if(part==5){
     // the thin sheet that leaves the rest of the blade: it sinks fastest near the tip
     int k=int(mod(n,8.));vec3 hub=HUB[k/2];
@@ -126,7 +127,7 @@ void main(){
     vec3 c=vec3(hub.xy+u*r,43.6+sink(age)+30.*(r2.z-.5));
     vec3 along=normalize(vec3(-u.y,u.x,0.)*(r3.y-.2)*2.4+vec3(0.,0.,1.)*(r3.z-.5)*1.5+vec3(u,0.)*(r1.z-.5));
     vec3 side=normalize(cross(along,vec3(u,.3)));
-    float len=(14.+20.*r2.x*r2.x)*smoothstep(0.,.2,life);
+    float len=(14.+20.*r2.x*r2.x)*(1.+.6*fine)*smoothstep(0.,.2,life);
     p=c+along*s*len+side*(s*s*4.-.33)*len*.34*(.35+.9*sin(age*.45+w));
     keep=step(abs(s)*2.,smoothstep(0.,.16,life)*(1.-smoothstep(.5,1.,life))*1.02);
     if(r1.z>1.-.66*smoothstep(PI*4.6,PI*12.,age))keep=0.;
@@ -159,13 +160,21 @@ export async function hover(section) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const u = name => gl.getUniformLocation(program, name);
-  const U = Object.fromEntries(['part', 'psi', 'dot_', 'first', 'count', 'size', 'put', 'turn', 'words', 'touch'].map(n => [n, u(n)]));
-  const res = await fetch(new URL('dots/drone.bin', import.meta.url));
-  if (!res.ok) throw Error('drone ' + res.status);
-  const bytes = await res.arrayBuffer(), [big, mid, small, faces] = new Uint32Array(bytes, 0, 4);
+  const U = Object.fromEntries(['part', 'psi', 'dot_', 'first', 'count', 'fine', 'size', 'put', 'turn', 'words', 'touch'].map(n => [n, u(n)]));
   const drone = gl.createVertexArray(), none = gl.createVertexArray();
-  gl.bindVertexArray(drone); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(bytes, 16), gl.STATIC_DRAW);
+  gl.bindVertexArray(drone); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, true, 6, 0);
+  // Three sets of dots, for three sizes of drawing. A small drawing fetches a file with only its own set.
+  let big, mid, small, faces, whole = false;
+  const wide = () => stage.getBoundingClientRect().width / 640 > .8;
+  async function load(all) {
+    const res = await fetch(new URL(all ? 'dots/drone.bin' : 'dots/drone-liten.bin', import.meta.url));
+    if (!res.ok) throw Error('drone ' + res.status);
+    const bytes = await res.arrayBuffer();
+    [big, mid, small, faces] = new Uint32Array(bytes, 0, 4); whole = all;
+    gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(bytes, 16), gl.STATIC_DRAW);
+  }
+  await load(wide());
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   gl.clearColor(.0275, .0275, .0275, 1);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -173,7 +182,7 @@ export async function hover(section) {
   const aim = [0, 0], tilt = [0, 0], touch = [-999, -999, 0];
   const wake = () => { if (seen && !frame && !document.hidden) frame = requestAnimationFrame(draw); };
   function measure() {
-    W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(devicePixelRatio, 2, Math.sqrt(6e6 / W / H));
+    W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(devicePixelRatio, 3, Math.sqrt(6e6 / W / H));
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const o = canvas.getBoundingClientRect(), b = stage.getBoundingClientRect(), mm = b.width / 640;
     gl.uniform2f(U.size, W, H); gl.uniform3f(U.put, b.left - o.left + b.width / 2, b.top - o.top + mm * 150, mm);
@@ -181,12 +190,13 @@ export async function hover(section) {
     while (r.length < 16) r.push(1, 1, 0, 0);
     gl.uniform4fv(U.words, r.slice(0, 16));
     measure.mm = mm; wake();
+    if (!whole && wide()) { whole = true; load(true).then(wake, console.error); }
   }
   function draw(ts) {
     frame = 0; const dt = Math.min(.05, (ts - last) / 1000); last = ts;
     if (!calm.matches && !paused) psi += dt * .82;
     for (let i = 0; i < 2; i++) tilt[i] += (aim[i] - tilt[i]) * (1 - Math.exp(-dt * 4));
-    touch[2] += ((touch.on ? 16 : 0) - touch[2]) * (1 - Math.exp(-dt * 6));
+    touch[2] += ((touch.on || 0) - touch[2]) * (1 - Math.exp(-dt * 6));
     const mm = measure.mm, area = Math.min(1.25, mm * mm / 1.5);
     gl.viewport(0, 0, canvas.width, canvas.height); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(U.psi, psi); gl.uniform1f(U.dot_, dpr * Math.max(1.25, Math.min(1.45, 1.1 + mm * .15))); gl.uniform2f(U.turn, tilt[0], tilt[1]); gl.uniform3fv(U.touch, touch);
@@ -195,9 +205,11 @@ export async function hover(section) {
     pass(1, gl.TRIANGLES, big + mid + small, faces);
     gl.bindVertexArray(none); pass(3, gl.TRIANGLES, 0, 576);
     gl.depthMask(false); gl.bindVertexArray(drone);
-    if (mm > 1.45) pass(0, gl.POINTS, 0, big); else if (mm > .8) pass(0, gl.POINTS, big, mid); else pass(0, gl.POINTS, big + mid, small);
+    if (whole && big && mm > 1.45) pass(0, gl.POINTS, 0, big); else if (whole && big && mm > .8) pass(0, gl.POINTS, big, mid); else pass(0, gl.POINTS, big + mid, small);
     gl.bindVertexArray(none);
-    for (const [part, n] of [[2, 14000], [4, 44000], [5, 11000], [6, 8100]]) pass(part, gl.POINTS, 0, Math.round(n * area / 8) * 8);
+    const fine = mm > .8 ? 0 : 1; gl.uniform1f(U.fine, fine);
+    // on a small drawing the vortex dots sit 2.1 pixels apart along the line, so that each turn reads as a ring
+    for (const [part, n] of [[2, 14000 * area], [4, fine ? 8520 * mm : 44000 * area], [5, 11000 * area], [6, 8100 * area * (1 + .7 * fine)]]) pass(part, gl.POINTS, 0, Math.round(n / 8) * 8);
     if (!(calm.matches || paused) || Math.abs(aim[0] - tilt[0]) + Math.abs(aim[1] - tilt[1]) > 1e-4 || (!touch.on && touch[2] > .01)) wake();
   }
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = performance.now(); wake(); }).observe(canvas);
@@ -205,13 +217,18 @@ export async function hover(section) {
   document.addEventListener('visibilitychange', wake); calm.onchange = wake;
   // over text the drone holds its angle and the air is let go
   const letGo = () => { touch.on = false; wake(); };
-  section.addEventListener('pointermove', e => {
-    if (calm.matches || e.pointerType === 'touch') return;
-    if (e.target.closest('.words,.key')) return letGo();
-    const b = canvas.getBoundingClientRect(); aim[0] = (e.clientX / innerWidth - .5) * .16; aim[1] = (e.clientY / innerHeight - .5) * -.09;
-    touch[0] = e.clientX - b.left; touch[1] = e.clientY - b.top; touch.on = true; wake();
-  });
+  function point(at, x, y, turn, push) {
+    if (calm.matches) return;
+    if (!at || at.closest('.words,.key')) return letGo();
+    const b = canvas.getBoundingClientRect(); aim[0] = (x / innerWidth - .5) * turn; aim[1] = (y / innerHeight - .5) * -.09;
+    touch[0] = x - b.left; touch[1] = y - b.top; touch.on = push; wake();
+  }
+  section.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') point(e.target, e.clientX, e.clientY, .16, 16); });
   section.addEventListener('pointerleave', letGo);
+  // A finger does the same as the mouse, and turns the drone further. The page scrolls as usual.
+  const finger = e => { const t = e.touches[0]; point(document.elementFromPoint(t.clientX, t.clientY), t.clientX, t.clientY, .5, 30); };
+  for (const n of ['touchstart', 'touchmove']) section.addEventListener(n, finger, { passive: true });
+  for (const n of ['touchend', 'touchcancel']) section.addEventListener(n, letGo);
   const button = section.querySelector('button');
   if (button) {
     button.hidden = calm.matches;

@@ -7,7 +7,7 @@
 :root,body{background:#fff}
 body{font:500 16px/1.3 Smidig,system-ui,sans-serif;color:var(--ink)}
 a{color:inherit;text-decoration:none}
-a:hover{text-decoration:underline;text-underline-offset:.2em}
+@media(hover:hover){a:hover{text-decoration:underline;text-underline-offset:.2em}}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:4px}
 h1,h2,h3{font:inherit;line-height:1;letter-spacing:-.05em;text-wrap:balance}
 h2{font-size:clamp(48px,6.1vw,128px);max-width:11em}
@@ -56,7 +56,7 @@ button{font:inherit;letter-spacing:inherit;color:#fff;background:none;border:0;p
 .examples :is(dt,dd){margin:0;padding:.72em 0;border-top:1px solid #dcdcdc}
 .examples dt{color:#5b5b60}
 /* side by side, the two examples share their rows: picture, title, text and the three lines of the table */
-@supports(grid-template-rows:subgrid){@media not ((max-width:760px) or (max-aspect-ratio:1/1)){
+@supports(grid-template-rows:subgrid){@media not (((max-width:760px) and (max-aspect-ratio:13/10)) or (max-aspect-ratio:1/1)){
  .examples .pair{row-gap:0}
  .examples article{display:grid;grid-row:span 6;grid-template-rows:subgrid}
  .examples dl{grid-row:span 3;grid-template-rows:subgrid}
@@ -80,35 +80,66 @@ footer p{max-width:27em}
 .mail:hover{text-decoration:none;opacity:.65}
 .foot{display:flex;flex-wrap:wrap;gap:.8em 2em;justify-content:space-between;margin-top:auto;padding-top:clamp(64px,8vw,140px)}
 
-@media(max-width:760px),(max-aspect-ratio:1/1){
- nav{top:16px;gap:18px;font-size:14px}
- .wide{display:none}
- .intro{top:max(86px,12%)}
- .intro{--w:min(100vw - 2*var(--pad),54svh);--dots:.0622;--shape:3826/2016}
+/* a tall screen. The same line stands in mountain.js and in the pages */
+@media(max-width:760px) and (max-aspect-ratio:13/10),(max-aspect-ratio:1/1){
+ header{background-image:url(fjall-hojd.webp)}
+ nav{top:10px;gap:8px;font-size:clamp(12px,3.6vw,16px);justify-content:space-between}
+ nav a{padding-block:14px;white-space:nowrap}
+ .pill{padding-inline:clamp(10px,3.1vw,18px)}
+ .intro{top:max(78px,11%);--w:min(100vw - 2*var(--pad),54svh);--dots:.0622;--shape:3826/2016}
  h1{font-size:min(7vw,46px)}
- .base,.pill{font-size:14px}
- .base a,.pill{padding:12px 15px}
+ .base{font-size:14px}
+ .base a{padding:12px 15px}
  .base .place{font-size:12px;padding:11px 12px}
  .pair{grid-template-columns:1fr;gap:44px}
  section,footer{padding:60px var(--pad)}
  h3{margin-top:22px}
- .system{display:flex;flex-direction:column;padding:72px var(--pad) 64px}
+ /* heading, text and drone share the first screen, as they do side by side on a wide one */
+ .system{display:flex;flex-direction:column;padding:56px var(--pad) 64px}
  .system .words{display:contents}
  .system .words>*{position:relative}
- .system .words>p,.system dl{order:1}
  .system h2{width:auto;min-width:0;font-size:min(12.4vw,84px)}
- .system p{max-width:30em}
- .system dl{gap:24px}
- .stage{align-self:stretch;margin:clamp(20px,6vw,60px) -4px 0;aspect-ratio:10/9}
- .key{position:relative;right:auto;bottom:auto;text-align:left}
+ .system p{max-width:30em;margin-top:1.1em}
+ .stage{align-self:stretch;margin:clamp(8px,3vw,40px) -4px 0;aspect-ratio:10/9}
+ .key{order:1;position:relative;right:auto;bottom:auto;text-align:left}
+ .system dl{order:2;gap:24px}
  .examples .pair{margin-top:42px;gap:64px}
+ footer{justify-content:space-between}
+ footer h2{font-size:min(16.6vw,128px)}
+ footer p{font-size:clamp(19px,5.2vw,30px)}
+ .mail{align-self:stretch;width:auto;text-align:center;font-size:clamp(17px,6.1vw,40px)}
+ .foot{margin-top:0;padding-top:40px;font-size:14px}
+ .foot span{flex-basis:100%}
+}
+/* on a phone, held either way, the address is a button and the small links have room for a finger */
+@media(max-width:760px) and (max-aspect-ratio:13/10),(max-aspect-ratio:1/1),(max-height:540px) and (orientation:landscape){
+ .mail{padding:.85em 4.6vw;margin-top:28px;border:0;border-radius:2em;background:var(--ink);color:#fff;white-space:nowrap}
+ .mail:focus-visible{border-radius:2em;outline-color:var(--ink)}
+ .foot a{padding:13px 0;margin:-13px 0}
 }
 @media(max-width:420px){.system dl{grid-template-columns:1fr}}
-@media(max-width:350px){nav{gap:10px;font-size:13px}.pill{padding:11px 12px}}
+/* a phone on its side: the wide page, drawn smaller */
 @media(max-height:540px) and (orientation:landscape){
- header{min-height:320px}
- .intro{top:22%;--w:min(100vw - 2*var(--pad),150svh);--dots:.0334;--shape:7116/1056}h1{font-size:3.3vw}
- nav{top:10px}
+ header{min-height:300px}
+ nav{top:6px;gap:22px;font-size:14px}
+ nav a{padding-block:13px}
+ .pill{padding-inline:16px}
+ .intro{top:max(54px,17%);--w:min(100vw - 2*var(--pad),150svh)}h1{font-size:3.3vw}
+ .base{font-size:14px;bottom:14px}
+ .base a{padding:11px 15px}
+ h2,.time h2{font-size:clamp(30px,5vw,48px)}
+ h3{font-size:24px;margin-top:20px}
+ p{font-size:16px}
+ section,footer{padding-block:44px}
+ .system{padding-block:36px 44px}
+ .system h2{font-size:clamp(30px,5.1vw,46px)}
+ .system p{margin-top:.9em}
+ .system dl{margin-top:22px}
+ .system dt{font-size:19px}
+ .system dd,.examples dl{font-size:15px}
+ .system .slow{font-size:13px}
+ .mail{padding-inline:1.3em;margin-top:22px}
+ .foot{padding-top:32px}
 }
 /* A section that would stop just short of filling the screen fills it; one much shorter keeps its height.
    The extra 12% keeps the next section out of sight when the scroll stops a little off. */
@@ -116,6 +147,6 @@ footer p{max-width:27em}
 .examples{min-height:112svh}
 /* a link lands one pixel in, so no hairline of the section above shows */
 main>section,footer{scroll-margin-top:-1px}
-@media(min-aspect-ratio:8/5) and (max-width:2100px),(max-width:400px) and (min-aspect-ratio:5/9){footer{min-height:calc(100svh + 2px)}}
+@media(min-aspect-ratio:8/5) and (max-width:2100px),(max-width:760px) and (max-aspect-ratio:3/4){footer{min-height:calc(100svh + 2px)}}
 @media(min-aspect-ratio:37/20) and (max-width:2100px),(max-width:480px) and (orientation:portrait){.time{min-height:112svh;align-content:center}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.slow{display:none}}
