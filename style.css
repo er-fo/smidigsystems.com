@@ -1,0 +1,121 @@
+/* Geist Medium with round dots, SIL Open Font License */
+@font-face{font-family:Smidig;src:url(smidig.woff2) format('woff2');font-weight:500;font-display:swap}
+*{box-sizing:border-box;margin:0}
+:root{--pad:clamp(21px,3.55vw,72px);--ink:#08090a;--night:#070707;--job:#75ffba;scroll-behavior:smooth;
+ /* the page is white in every theme: say so, or a dark viewer shows through under black text */
+ color-scheme:only light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root,body{background:#fff}
+body{font:500 16px/1.3 Smidig,system-ui,sans-serif;color:var(--ink)}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:.2em}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:4px}
+h1,h2,h3{font:inherit;line-height:1;letter-spacing:-.05em;text-wrap:balance}
+h2{font-size:clamp(48px,6.1vw,128px);max-width:11em}
+h3{font-size:clamp(30px,3vw,65px);margin-top:32px}
+p{font-size:clamp(18px,1.58vw,32px);max-width:30em;letter-spacing:-.02em;line-height:1.38;margin-top:1em;text-wrap:pretty}
+section,footer{padding:clamp(72px,8vw,156px) 7vw}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}
+
+header{height:100svh;min-height:440px;position:relative;background:#fff url(fjall.webp) center bottom/cover no-repeat}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+header canvas{opacity:0;transition:opacity .15s}
+.js header{background-image:none}
+nav,.base{position:absolute;inset:22px var(--pad) auto;display:flex;align-items:center;justify-content:flex-end;gap:3vw}
+.pill,.base>*{display:inline-flex;align-items:center;gap:10px;padding:13px 21px;background:#fff;color:var(--ink);border-radius:36px}
+.pill{background:var(--ink);color:#fff}
+.pill:focus-visible,.base :focus-visible{border-radius:36px;outline-color:var(--ink)}
+.intro{position:absolute;top:max(10.5%,75px);left:var(--pad);color:#000}
+/* the name spans the page; the free room under it is two of its dots, as in ../logo/README.md */
+.intro{--w:min(100vw - 2*var(--pad),205svh);--dots:.0334;--shape:7116/1056}
+.intro img{width:var(--w);height:auto;aspect-ratio:var(--shape);object-fit:contain;object-position:0 100%;display:block;margin-bottom:calc(var(--w)*var(--dots))}
+h1{font-size:clamp(27px,3vw,60px);letter-spacing:-.035em;width:fit-content}
+.base{top:auto;bottom:max(22px,env(safe-area-inset-bottom));justify-content:space-between;font-size:15px}
+.base .place{font-size:13px;padding:10px 15px;white-space:nowrap;gap:8px}
+.down:after{content:"↓";font-size:20px;line-height:1}
+
+/* the hovering drone: .stage says where it sits, 640 mm wide */
+.system{position:relative;background:var(--night);color:#fff;padding-block:max(clamp(72px,7.5vw,150px),50svh - 18vw) 90px;overflow:clip;display:grid;grid-template-columns:minmax(0,41fr) minmax(0,59fr);column-gap:2vw}
+.system .words{position:relative;grid-column:1;align-self:start}
+.system h2{font-size:clamp(44px,5.1vw,108px);width:min-content;min-width:7em}
+.system p{max-width:25em;margin-top:1.5em}
+.system dl{margin-top:clamp(36px,3.6vw,72px);display:grid;grid-template-columns:1fr 1fr;gap:2.4vw;max-width:40em}
+.system dt{font-size:clamp(22px,1.9vw,38px);letter-spacing:-.035em;line-height:1.1}
+.system dd{margin:.6em 0 0;color:#b9b9bd;font-size:clamp(16px,1.17vw,23px);line-height:1.42;letter-spacing:-.01em}
+.stage{grid-column:2;grid-row:1;align-self:start;margin-right:-3vw;aspect-ratio:5/4}
+html:not(.js) .stage{background:url(system.webp) center top/100% auto no-repeat}
+html:not(.js) :is(header canvas,.system canvas,.slow){display:none}
+/* the key keeps to the foot of the screen, not of the section */
+.key{position:absolute;right:7vw;bottom:clamp(clamp(34px,4.4vw,96px),100% - 100svh + clamp(34px,4.4vw,96px),12vw);text-align:right}
+.system .slow{margin:0;max-width:none;font-size:clamp(14px,1.02vw,20px);letter-spacing:-.01em;color:#b9b9bd}
+button{font:inherit;letter-spacing:inherit;color:#fff;background:none;border:0;padding:12px 0 12px 12px;margin:-12px 0;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+
+.examples .pair{margin-top:4.6vw;align-items:start}
+.examples img{display:block;width:100%;height:auto}
+.examples article p{max-width:27em}
+.examples dl{margin-top:1.9em;font-size:clamp(16px,1.17vw,23px);line-height:1.4;letter-spacing:-.01em;display:grid;grid-template-columns:7.2em 1fr}
+.examples :is(dt,dd){margin:0;padding:.72em 0;border-top:1px solid #dcdcdc}
+.examples dt{color:#5b5b60}
+/* side by side, the two examples share their rows: picture, title, text and the three lines of the table */
+@supports(grid-template-rows:subgrid){@media not ((max-width:760px) or (max-aspect-ratio:1/1)){
+ .examples .pair{row-gap:0}
+ .examples article{display:grid;grid-row:span 6;grid-template-rows:subgrid}
+ .examples dl{grid-row:span 3;grid-template-rows:subgrid}
+}}
+
+.time{background:var(--night);color:#fff}
+.time figure p{color:#b9b9bd}
+.time h2{font-size:clamp(36px,4.3vw,94px);max-width:12em}
+.time figure{margin:0;font-size:clamp(16px,1.5vw,32px);letter-spacing:-.02em}
+.time figcaption{font-size:1.3em;letter-spacing:-.035em}
+.time dl{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;margin:1.6em 0}
+.time dd{margin:0;text-align:right}
+.time dl:before,.time dl:after{content:"";grid-column:1/-1;height:1.1em}
+.time dl:before{grid-row:2;margin-bottom:1em;background:#fff}
+.time dl:after{grid-row:4;width:7%;background:var(--job)}
+.time figure p{font-size:clamp(15px,1.1vw,22px);line-height:1.4;max-width:42em}
+
+footer{display:flex;flex-direction:column}
+footer p{max-width:27em}
+.mail{display:block;width:fit-content;font-size:clamp(20px,2.6vw,60px);letter-spacing:-.03em;margin-top:1.3em;border-bottom:1px solid}
+.mail:hover{text-decoration:none;opacity:.65}
+.foot{display:flex;flex-wrap:wrap;gap:.8em 2em;justify-content:space-between;margin-top:auto;padding-top:clamp(64px,8vw,140px)}
+
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ nav{top:16px;gap:18px;font-size:14px}
+ .wide{display:none}
+ .intro{top:max(86px,12%)}
+ .intro{--w:min(100vw - 2*var(--pad),54svh);--dots:.0622;--shape:3826/2016}
+ h1{font-size:min(7vw,46px)}
+ .base,.pill{font-size:14px}
+ .base a,.pill{padding:12px 15px}
+ .base .place{font-size:12px;padding:11px 12px}
+ .pair{grid-template-columns:1fr;gap:44px}
+ section,footer{padding:60px var(--pad)}
+ h3{margin-top:22px}
+ .system{display:flex;flex-direction:column;padding:72px var(--pad) 64px}
+ .system .words{display:contents}
+ .system .words>*{position:relative}
+ .system .words>p,.system dl{order:1}
+ .system h2{width:auto;min-width:0;font-size:min(12.4vw,84px)}
+ .system p{max-width:30em}
+ .system dl{gap:24px}
+ .stage{align-self:stretch;margin:clamp(20px,6vw,60px) -4px 0;aspect-ratio:10/9}
+ .key{position:relative;right:auto;bottom:auto;text-align:left}
+ .examples .pair{margin-top:42px;gap:64px}
+}
+@media(max-width:420px){.system dl{grid-template-columns:1fr}}
+@media(max-width:350px){nav{gap:10px;font-size:13px}.pill{padding:11px 12px}}
+@media(max-height:540px) and (orientation:landscape){
+ header{min-height:320px}
+ .intro{top:22%;--w:min(100vw - 2*var(--pad),150svh);--dots:.0334;--shape:7116/1056}h1{font-size:3.3vw}
+ nav{top:10px}
+}
+/* A section that would stop just short of filling the screen fills it; one much shorter keeps its height.
+   The extra 12% keeps the next section out of sight when the scroll stops a little off. */
+.system{min-height:max(112svh,54vw)}
+.examples{min-height:112svh}
+/* a link lands one pixel in, so no hairline of the section above shows */
+main>section,footer{scroll-margin-top:-1px}
+@media(min-aspect-ratio:8/5) and (max-width:2100px),(max-width:400px) and (min-aspect-ratio:5/9){footer{min-height:calc(100svh + 2px)}}
+@media(min-aspect-ratio:37/20) and (max-width:2100px),(max-width:480px) and (orientation:portrait){.time{min-height:112svh;align-content:center}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.slow{display:none}}
