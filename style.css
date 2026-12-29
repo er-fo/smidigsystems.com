@@ -48,7 +48,7 @@ h1{font-size:clamp(27px,3vw,60px);letter-spacing:-.035em;width:fit-content}
 html:not(.js) .stage{background:url(system.webp) center top/100% auto no-repeat}
 html:not(.js) :is(header canvas,.system canvas,.slow){display:none}
 /* the key keeps to the foot of the screen, not of the section */
-.key{position:absolute;right:7vw;bottom:clamp(clamp(34px,4.4vw,96px),100% - 100svh + clamp(34px,4.4vw,96px),12vw);text-align:right}
+.key{position:absolute;right:7vw;bottom:clamp(clamp(34px,4.4vw,96px),100% - 100svh + clamp(34px,4.4vw,96px),12vw);max-width:49vw;text-align:right;text-wrap:balance}
 .system .slow{margin:0;max-width:none;font-size:clamp(14px,1.02vw,20px);letter-spacing:-.01em;color:#b9b9bd}
 button{font:inherit;letter-spacing:inherit;color:#fff;background:none;border:0;padding:12px 0 12px 12px;margin:-12px 0;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
 
@@ -104,7 +104,7 @@ footer p{max-width:27em}
  .system h2{width:auto;min-width:0;font-size:min(12.4vw,84px)}
  .system p{max-width:30em;margin-top:1.1em}
  .stage{align-self:stretch;margin:clamp(8px,3vw,40px) -4px 0;aspect-ratio:10/9}
- .key{order:1;position:relative;right:auto;bottom:auto;text-align:left}
+ .key{order:1;position:relative;right:auto;bottom:auto;max-width:none;text-align:left}
  .system dl{order:2;gap:24px}
  .examples .pair{margin-top:42px;gap:64px}
  footer{justify-content:space-between}
