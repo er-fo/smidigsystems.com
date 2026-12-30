@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flygningar – Smidig Systems</title>
+<meta name="description" content="Simulerade flygningar. En drönare landar på ett fordon i rörelse, flyger en runda i ett lager och tar sig fram mellan hinder.">
+<meta property="og:title" content="Flygningar – Smidig Systems">
+<meta property="og:description" content="Simulerade flygningar. En drönare landar på ett fordon i rörelse, flyger en runda i ett lager och tar sig fram mellan hinder.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Smidig Systems">
+<meta property="og:url" content="https://smidigsystems.com/flygningar/">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:image" content="https://smidigsystems.com/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Namnet smidig systems bredvid en drönare ritad i prickar. Drönaren håller en grön provburk.">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.className = 'js'</script>
+<meta name="theme-color" content="#070707">
+<link rel="icon" href="../icon.svg">
+<link rel="canonical" href="https://smidigsystems.com/flygningar/">
+<link rel="alternate" hreflang="sv" href="https://smidigsystems.com/flygningar/">
+<link rel="alternate" hreflang="en" href="https://smidigsystems.com/en/flights/">
+<link rel="alternate" hreflang="x-default" href="https://smidigsystems.com/en/flights/">
+<link rel="preload" href="../smidig.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../flights.css">
+<script type="module">
+import { show } from '../flights.js';
+try { show(); } catch (e) { console.error(e); document.documentElement.className = ''; }
+</script>
+</head>
+<body>
+<div class="top">
+<nav><a class="home" href="../">smidig systems</a><a href="../#system">Våra system</a><a href="./" aria-current="page">Flygningar</a><a href="../en/flights/" lang="en" hreflang="en">English</a><a class="pill" href="#kontakt">Hör av er</a></nav>
+<h1>Se drönarna flyga.</h1>
+<p>Flygningarna är simulerade. Drönarna styrs av en AI som vi har tränat själva.</p>
+</div>
+<main>
+<ul class="jobs">
+<li><a href="#landar" data-job="landar"><i><img src="landar.webp" width="1200" height="750" alt="En drönare är på väg ner mot en grön landningsplatta på taket av ett litet fordon i rörelse."><canvas aria-hidden="true"></canvas></i><span>Landning på rullande fordon</span></a></li>
+<li><a href="#lagerrundan" data-job="lagerrundan"><i><img src="lagerrundan.webp" width="960" height="600" loading="lazy" alt="En drönare flyger mellan pallställen i ett lager. Pallplatserna där den har varit är gröna."><canvas aria-hidden="true"></canvas></i><span>Flygning mellan pallställ</span></a></li>
+<li><a href="#hinder" data-job="hinder"><i><img src="hinder.webp" width="960" height="600" loading="lazy" alt="En drönare flyger mellan höga stolpar mot en grön ring på marken."><canvas aria-hidden="true"></canvas></i><span>Flygning mellan hinder</span></a></li>
+</ul>
+</main>
+<footer id="kontakt"><h2>Har ni ett jobb åt en drönare?</h2>
+<p>Det räcker med några rader om vad den ska göra och var.</p>
+<a class="mail" href="mailto:erik@smidigsystems.com">erik@smidigsystems.com ↗</a>
+<div class="foot"><span>© 2026 Smidig Systems. Ordet smidig betydde från början ”lätt att smida”.</span><a href="#">Till toppen ↑</a></div></footer>
+<dialog aria-labelledby="name"><canvas aria-hidden="true"></canvas><div data-clear><h2 id="name"></h2><p>Flygningen är simulerad.</p></div><button type="button">Stäng</button></dialog>
+</body></html>

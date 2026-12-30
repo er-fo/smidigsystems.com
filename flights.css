@@ -1,0 +1,41 @@
+/* the page with the flights: dark all through */
+:root,body{background:var(--night);color:#fff}
+:root{color-scheme:only dark}
+.top{position:relative;padding:clamp(88px,8.4vw,190px) var(--pad) 0}
+.top nav{justify-content:flex-end}
+.top .home{margin-right:auto;font-size:clamp(20px,1.7vw,34px);letter-spacing:-.05em}
+.top .pill{background:#fff;color:var(--ink)}
+.top .pill:focus-visible{outline-color:#fff}
+.top h1{font-size:clamp(44px,6.1vw,128px);letter-spacing:-.05em;width:auto}
+.top p{max-width:none;margin-top:.8em}
+.jobs{list-style:none;padding:clamp(16px,1.6vw,40px) var(--pad) 0;display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,4vw,90px) clamp(20px,2.4vw,52px)}
+.jobs a{display:block}
+.jobs i{display:block;position:relative;aspect-ratio:16/10;overflow:hidden}
+.jobs :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jobs canvas{opacity:0}
+.js .jobs canvas[data-drawn]{opacity:1}
+.jobs span{display:block;margin-top:14px;font-size:clamp(24px,2.1vw,46px);letter-spacing:-.045em;line-height:1.1}
+/* when their number is odd, the first takes the whole width and what is left of the first screen */
+.jobs>:first-child:nth-last-child(odd){grid-column:1/-1}
+.jobs>:first-child:nth-last-child(odd) i{aspect-ratio:auto;height:max(320px,100svh - clamp(88px,8.4vw,190px) - max(182px,14.6vw))}
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--night);color:#fff;overflow:hidden}
+dialog::backdrop{background:var(--night)}
+dialog canvas:not([data-drawn]){opacity:0}
+html:has(dialog[open]){overflow:hidden}
+dialog button{position:absolute;top:max(22px,env(safe-area-inset-top));right:var(--pad);margin:0;padding:13px 21px;background:#fff;color:var(--ink);border-radius:36px;text-decoration:none}
+dialog button:focus-visible{border-radius:36px;outline-color:#fff}
+dialog div{position:absolute;left:var(--pad);top:max(26px,env(safe-area-inset-top));width:fit-content;max-width:calc(100% - 2*var(--pad) - 110px);pointer-events:none}
+dialog h2{font-size:clamp(34px,3.9vw,90px);max-width:none}
+dialog p{margin-top:.6em;font-size:clamp(16px,1.17vw,23px)}
+footer{color:#fff;padding-inline:var(--pad)}
+@media(max-width:760px) and (max-aspect-ratio:13/10),(max-aspect-ratio:1/1){
+ .top{padding-top:92px}
+ .top h1{font-size:min(13.6vw,96px)}
+ .jobs{grid-template-columns:1fr}
+ .jobs i{aspect-ratio:1/1}
+ .jobs>:first-child:nth-last-child(odd) i{height:clamp(240px,100svh - 230px - 30vw,100vw)}
+}
+/* a phone has no room for five in a row: one of these leads to where you are, the other to where the name leads */
+@media(max-width:560px){.top nav :is([aria-current],[href*="#system"]){display:none}.top nav{gap:min(22px,5vw)}.top .home{font-size:min(20px,5.3vw)}}
+@media(max-width:760px) and (max-aspect-ratio:13/10),(max-aspect-ratio:1/1),(max-height:540px) and (orientation:landscape){.mail{background:#fff;color:var(--ink)}.mail:focus-visible{outline-color:#fff}}
+@media(max-height:540px) and (orientation:landscape){.top{padding-top:64px}.top h1{font-size:clamp(30px,5vw,48px)}.jobs>:first-child:nth-last-child(odd) i{height:max(200px,100svh - 60px)}dialog button{top:10px}dialog div{top:14px}dialog h2{font-size:22px}}
