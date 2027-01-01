@@ -21,8 +21,8 @@ layout(location=2) in float lit;    // how light the spot is
 layout(location=3) in float reach;  // how far apart the dots lie when this one is set, in millimetres
 layout(location=4) in vec3 side;    // the same as way, for the shape that hides
 layout(location=5) in uvec2 which;  // a side of a box, and which piece of it
-uniform int part;                   // 0 dots on a thing, 1 what hides, 2 blades, 3 blade faces, 4 their trail, 5 the deck, 6 the ground, 7 dots on boxes, 8 boxes that hide
-uniform highp sampler2D sides;      // four for each side of a box: see boxes()
+uniform int part;                   // 0 dots on a thing, 1 what hides, 2 blades, 3 blade faces, 4 their trail, 5 the deck, 6 the ground, 7 dots on boxes, 8 boxes that hide, 9 a road
+uniform highp sampler2D sides;      // four for each side of a box: see boxes(). Or the middle of the car's lane, every other metre: see street()
 uniform vec3 spot[8];               // the places to go to: from what height to what, and how much of it is done
 uniform mat3 turn;uniform vec3 put;uniform float unit;   // where the thing is
 uniform mat3 look;uniform vec3 eye;uniform float focal;uniform vec2 size;   // the camera: right, up and ahead; css pixels
@@ -34,9 +34,12 @@ uniform vec4 grid;                  // course of the lines, how far apart they a
 uniform vec4 words[2];               // css pixels that the dots keep clear of
 uniform float soft;                 // how far in from the edge the dots thin out
 uniform ivec2 rows;                 // lines each way, and steps in a block
+uniform float start;                // where along the road its first place is
 flat out float job;
 ${blade}
 const vec4 AWAY=vec4(9.,9.,0.,1.);
+const vec2 EDGE=vec2(3.75,5.75);     // how far the road reaches to the right and to the left of the middle of the car's lane
+uniform vec4 field;                  // the ground beside a road: dots for each css pixel, from how far off they come, where all are there, and where the last are gone
 float rnd(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}
 vec4 seen(vec3 p,float more){
   vec3 q=(p-eye)*look;float z=q.z,far=80.,near=.25;if(z<near)return AWAY;
@@ -57,6 +60,8 @@ float shadow(vec3 p){
   float disc=1.-smoothstep(R-soft,R+soft,length(a-c));
   return max(1.-smoothstep(-soft,soft,b),.30*disc);
 }
+// a place on the road: so far along it, and so far to the left of the middle of the car's lane
+vec3 onroad(float s,float y){float k=(s-start)*.5,i=floor(k);vec4 a=texelFetch(sides,ivec2(int(i),0),0),b=texelFetch(sides,ivec2(int(i)+1,0),0),m=mix(a,b,k-i);return vec3(m.xy+vec2(-sin(m.z),cos(m.z))*y,0.);}
 vec4 told(int i){int f=int(which.x);return texelFetch(sides,ivec2(f%256*4+i,f/256),0);}
 void main(){
   int n=gl_VertexID;float h=rnd(float(n)+.5+float(gl_InstanceID)*37.3),ok=1.;job=0.;vec3 p;gl_PointSize=1.;
@@ -120,6 +125,24 @@ void main(){
       if(gap<max(.0025,.8*px/max(c,.35)))l=0.;
     }
     ok=c<.02||g.x>bit.x||g.y>bit.y?0.:T*T/float(n+1)*pow(focal/z,2.)*c*cover(l)/area;
+  }else if(part==9){
+    // one piece of the road: a bit of a line, a post at the edge, or a square of the ground beside it. Far away a line keeps enough dots along it to be seen
+    int kind=int(which.y);float id=float(which.x),own=rnd(id*3.7+float(kind)*17.1);vec2 e=fract(at.xy/65535.+vec2(own,rnd(id*1.9+float(kind)*5.3+.4)));
+    if(kind>4){
+      const float T=8.;float r=float(kind-5),y=mod(r,2.)<.5?-EDGE.x-T*(floor(r*.5)+e.y):EDGE.y+T*(floor(r*.5)+e.y);p=onroad(start+T*(id+e.x),y);
+      vec3 back=eye-p;float z=dot(-back,look[2]),far=length(back);
+      ok=T*T*pow(focal/z,2.)*back.z/far*field.x*smoothstep(field.y,field.z,far)*(1.-smoothstep(field.w*.35,field.w,far))/(float(n)+own);
+    }else if(kind>2){
+      const float w=.10,T=.35;float k=3.,row=floor(e.y*k);vec2 g=vec2(row+e.x,(e.y*k-row)/k)*T;float s=start+100.*id+40.,y=kind==3?-EDGE.x-1.:EDGE.y+1.;   // the strip stands on end: g.x is up
+      p=onroad(s,y);float z=max(dot(p-eye,look[2]),.3);p+=vec3(look[0].xy,0.)*(g.y-w*.5)+vec3(0.,0.,g.x);
+      bool band=g.x>.70&&g.x<.95,lamp_=g.x>.71&&g.x<.89&&abs(g.y-w*.5)<.028;
+      ok=g.y>w||band&&!lamp_?0.:max(T*T*pow(focal/z,2.)*.62/area,1.05*focal/z/3.2)/(float(n)+own);
+    }else{
+      float L=3.,w=kind==0?.15:.30,k=kind==0?4.:3.,T=max(L/k,w*k),row=floor(e.y*k);vec2 g=vec2(row+e.x,(e.y*k-row)/k)*T;
+      float s=start+(kind==0?12.:3.)*id+g.x,y=kind==0?1.75:kind==1?-1.90:5.40;p=onroad(s,y+g.y-w*.5);
+      vec3 back=eye-p;float z=dot(-back,look[2]),far=length(back);vec3 l=onroad(s+.5,y)-onroad(s-.5,y),m=l-look[2]*dot(l,look[2])-(p-eye-look[2]*z)*dot(l,look[2])/z;
+      ok=g.x>L||g.y>w?0.:max(T*T*pow(focal/z,2.)*back.z/far*(kind==0?.66:.40)/area,L*length(m)*focal/z/3.4)*(1.-smoothstep(150.,330.,far))/(float(n)+own);
+    }
   }else{
     // lines on the ground. Their dots stay where they are; every second one goes when they would sit too close
     int M=rows.y,per=M*6,line=n/per,j=n%per,ax=line%2;line/=2;
@@ -132,7 +155,7 @@ void main(){
     p=vec3(along*u+across*v,0.);float far=length(vec2(off,u-cu))/(grid.z*float(rows.x)*.5),d=d0*d0+(u-cu)*(u-cu);
     ok=l*s*focal*d0/d/(grid.w*(1.+1.1*smoothstep(.15,.95,far))*(.8+.4*rnd(u*61.7+v*17.3+(ax==0?0.:5.))));if(far>1.)ok=0.;
   }
-  vec4 g=ok<1.||h<gone?AWAY:seen(p,0.);
+  vec4 g=ok<1.||h<gone?AWAY:seen(p,0.);if(part==9)g.z=min(g.z,g.w*.9999);
   if(g.x<8.){
     vec2 a=vec2(g.x/g.w*.5+.5,.5-g.y/g.w*.5)*size,b=min(a,size-a);float r=rnd(float(n)*1.7+float(gl_InstanceID)*11.3+2.1);
     if(min(b.x,b.y)<soft*r)g=AWAY;
@@ -171,9 +194,10 @@ function calm(row, wide) {
 
 // --- files ---
 /** a smooth way through places 2 mm apart, `wide` numbers for each moment, and the turn between two moments */
-function smooth(a, wide, i, n, k, u) {
-  const row = k => Array.from({ length: 3 }, (_, j) => a[k * wide + i + j]), p1 = row(k), p2 = row(k + 1), p0 = k ? row(k - 1) : add(p1, add(p2, p1, -1), -1), p3 = k < n - 2 ? row(k + 2) : add(p2, add(p2, p1, -1));
-  return p1.map((_, j) => .002 * (p1[j] + .5 * u * (p2[j] - p0[j] + u * (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j] + u * (3 * (p1[j] - p2[j]) + p3[j] - p0[j])))));
+const smooth = (a, wide, i, n, k, u) => smoothly(a, wide, i, n, k, u, 3).map(v => v * .002);
+function smoothly(a, wide, i, n, k, u, many) {
+  const row = k => Array.from({ length: many }, (_, j) => a[k * wide + i + j]), p1 = row(k), p2 = row(k + 1), p0 = k ? row(k - 1) : add(p1, add(p2, p1, -1), -1), p3 = k < n - 2 ? row(k + 2) : add(p2, add(p2, p1, -1));
+  return p1.map((_, j) => p1[j] + .5 * u * (p2[j] - p0[j] + u * (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j] + u * (3 * (p1[j] - p2[j]) + p3[j] - p0[j]))));
 }
 const tilt = (a, wide, k, u) => leaning(unit([3, 4, 5, 6].map(i => a[k * wide + i] * (1 - u) + a[(k + 1) * wide + i] * u)));
 /** a flight with a moving deck: where everything is at any moment */
@@ -185,6 +209,27 @@ function flight(bytes) {
       const x = Math.min(Math.max(t * rate, 0), n - 1), k = Math.min(Math.floor(x), n - 2), u = x - k;
       let turn = a[(k + 1) * 11 + 10] - a[k * 11 + 10]; const full = 2e4 * Math.PI; turn -= Math.round(turn / full) * full;
       return { p: smooth(a, 11, 0, n, k, u), turn: tilt(a, 11, k, u), deck: smooth(a, 11, 7, n, k, u), way: (a[k * 11 + 10] + turn * u) / 1e4 };
+    },
+  };
+}
+
+/** a flight behind a car on a road. The road follows from three numbers. Where the car is along it and across it is kept, and the drone as seen from there */
+function drive(bytes) {
+  const [n, rate, speed, swing, long, gone] = new Float32Array(bytes, 0, 8), a = new Int16Array(bytes, 32), way = s => swing * Math.sin(2 * Math.PI * (s / long + gone)), BIT = 2, start = -96, lasts = (n - 1) / rate;
+  // the middle of the lane, every other metre, from behind the car to far ahead of where it stops
+  const line = [[0, 0, way(start), 0]]; while (start + line.length * BIT < lasts * speed + 400) { const [x, y] = line.at(-1), h = way(start + (line.length - .5) * BIT); line.push([x + Math.cos(h) * BIT, y + Math.sin(h) * BIT, way(start + line.length * BIT), 0]); }
+  /** a place so far along the road and so far to the left of the lane */
+  const on = (s, y = 0) => { const k = (s - start) / BIT, i = Math.floor(k), [u, v, h] = line[i].map((v, j) => v + (line[i + 1][j] - v) * (k - i)); return [u - Math.sin(h) * y, v + Math.cos(h) * y, 0]; };
+  const when = t => { const x = Math.min(Math.max(t * rate, 0), n - 1), k = Math.min(Math.floor(x), n - 2); return [x, k, x - k]; };
+  /** how far along the road the car is, and how far to the left of its first lane */
+  const car = t => { const [x, k, u] = when(t), c = smoothly(a, 9, 7, n, k, u, 2); return [x / rate * speed + c[0] * .004, c[1] * .002]; };
+  /** the car's course: along the road, and across it while it changes lane */
+  const points = t => { const e = .1, b = Math.max(0, t - e), [s, y] = car(b), [s2, y2] = car(Math.min(lasts, b + 2 * e)); return way(car(t)[0]) + Math.atan((y2 - y) / (s2 - s)); };
+  return {
+    lasts, rate, count: n, way, line, start, on, car,
+    at(t) {
+      const [, k, u] = when(t), [s, y] = car(t), b = Math.min(Math.max(t, .1), lasts - .1), deck = on(s, y), turn = course(way(s)), off = smooth(a, 9, 0, n, k, u);
+      return { far: s, aside: y, off, deck, course: points(t), bend: (points(b + .1) - points(b - .1)) / (car(b + .1)[0] - car(b - .1)[0]), p: add(deck, moved(turn, off)), turn: both(turn, tilt(a, 9, k, u)) };
     },
   };
 }
@@ -290,9 +335,30 @@ export function brush() {
     }
     return { groups, hull };
   }
+  /** a road for the picture: its middle line, for the shader to read */
+  function street({ line, start }) {
+    const all = new Float32Array(4096), texture = gl.createTexture(); all.set(line.flat()); gl.bindTexture(gl.TEXTURE_2D, texture); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, 1, 0, gl.RGBA, gl.FLOAT, all);
+    for (const k of ['MIN', 'MAG']) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}_FILTER`], gl.NEAREST);
+    return { texture, line, start, names: gl.createBuffer() };
+  }
+  /** the pieces of the road that can be seen, in groups by how many dots they need at most. Kinds: 0 the line between the lanes, 1 and 2 the lines at the edges, 3 and 4 posts, from 5 on the ground beside the road, right and left in turn */
+  function pieces({ line, start }, cam, W, H, area, field) {
+    const groups = Array.from({ length: 15 }, () => []), wide = Math.hypot(W, H) / 2 / cam.focal, end = (line.length - 2) * 2, { eye, ahead, focal } = cam;
+    const look = (kind, step, long, first, y, small, reach, need) => {
+      for (let i = 0, s = first; s + long < end; i++, s += step) {
+        const [x0, y0, h] = line[Math.floor((s + long / 2) / 2)], x = x0 - Math.sin(h) * y - eye[0], v = y0 + Math.cos(h) * y - eye[1], far = Math.hypot(x, v, eye[2]); if (far - small > reach) continue;
+        const deep = x * ahead[0] + v * ahead[1] - eye[2] * ahead[2]; if (deep < -small || Math.sqrt(Math.max(0, far * far - deep * deep)) - 1.6 * small > wide * (Math.max(deep, 0) + small)) continue;
+        const n = need(Math.max(.6, deep - small), Math.max(eye[2], far - small)); if (n > .02) groups[Math.min(14, Math.max(0, Math.ceil(2 * Math.log2(n / 32))))].push(i, kind);
+      }
+    };
+    for (const [kind, step, y, T] of [[0, 12, 1.75, .75], [1, 3, -1.9, 1], [2, 3, 5.4, 1]]) look(kind, step, 3, 0, y, 1.8, 330, (z, far) => Math.max(T * T * (focal / z) ** 2 * Math.min(1, eye[2] / far) * .66 / area, 3 * focal / z / 3.4));
+    for (const [kind, y] of [[3, -4.75], [4, 6.75]]) look(kind, 100, 0, 40, y, 1.2, 330, z => Math.max(.1225 * (focal / z) ** 2 * .62 / area, 1.05 * focal / z / 3.2));
+    for (let r = 0; r < 26; r++) look(5 + r, 8, 8, 0, r % 2 ? 5.75 + 8 * ((r >> 1) + .5) : -3.75 - 8 * ((r >> 1) + .5), 5.7, field[3], (z, far) => 64 * (focal / z) ** 2 * Math.min(1, eye[2] / far) * field[0]);
+    return groups;
+  }
   const laid = (part, which, n, times) => { gl.bindVertexArray(which); gl.uniform1i(U.part, part); gl.drawArraysInstanced(gl.POINTS, 0, n, times); };
   const free = (part, mode, n) => { gl.bindVertexArray(none); gl.uniform1i(U.part, part); gl.drawArrays(mode, 0, n); };
-  /** one picture. s: { drone, and maybe car and wheels: things with turn and put; or boxes, what() gave them, and spots; lamps; cam; psi; gone; W, H, dpr } */
+  /** one picture. s: { drone, and maybe car and wheels: things with turn and put, and size when the car's top is a deck to land on; or boxes, as boxes() gave them, and spots; or a road, from street(), and field: how close the dots beside it lie and how far from the camera they come, are all there, and are gone; lamps; cam; psi; gone; W, H, dpr } */
   function draw(s) {
     const { W, H, dpr, cam } = s, w = Math.round(W * dpr), h = Math.round(H * dpr); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const dotted = Math.max(1.25, Math.min(1.7, .95 + H / 1100)), gap = Math.max(5.2, Math.min(8.5, 3.6 + H / 170)), yaw = Math.atan2(cam.ahead[1], cam.ahead[0]);
@@ -300,7 +366,7 @@ export function brush() {
     gl.uniformMatrix3fv(U.look, false, [...cam.right, ...cam.up, ...cam.ahead]); gl.uniform3fv(U.eye, cam.eye); gl.uniform1f(U.focal, cam.focal); gl.uniform2f(U.size, W, H);
     gl.uniform1f(U.dot_, dotted * dpr); gl.uniform1f(U.area, Math.PI * dotted * dotted / 4); gl.uniform1f(U.gone, s.gone); gl.uniform1f(U.psi, s.psi);
     const lamps = (s.lamps || LAMPS).map(([a, e, power]) => { a = a * Math.PI / 180 + yaw; e *= Math.PI / 180; return { to: [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)], power }; }); gl.uniform3fv(U.lamp, lamps.flatMap(l => l.to)); gl.uniform1fv(U.power, lamps.map(l => l.power));
-    gl.uniformMatrix3fv(U.drone, false, s.drone.turn); gl.uniform3fv(U.from, s.drone.put); if (s.car) gl.uniform3fv(U.deck, s.size);
+    gl.uniformMatrix3fv(U.drone, false, s.drone.turn); gl.uniform3fv(U.from, s.drone.put); if (s.size) gl.uniform3fv(U.deck, s.size);
     const words = [...(s.words || []).flat()]; while (words.length < 8) words.push(1, 1, 0, 0);
     gl.uniform4fv(U.words, words.slice(0, 8)); gl.uniform1f(U.soft, s.soft || 0);
     const hide = (o, grow, behind) => { set(o.thing, o.turn, o.put); as(1, grow, behind); gl.bindVertexArray(o.thing.hull); gl.drawElements(gl.TRIANGLES, o.thing.f, gl.UNSIGNED_SHORT, 0); };
@@ -308,7 +374,7 @@ export function brush() {
     const dots = (o, gain) => { set(o.thing, o.turn, o.put); as(0); gl.uniform1f(U.gain, gain); gl.bindVertexArray(o.thing.dots); gl.drawArrays(gl.POINTS, 0, o.thing.n); };
     const things = s.car ? [...s.wheels, s.car] : [], only = work => { gl.depthMask(true); gl.colorMask(false, false, false, false); work(); gl.colorMask(true, true, true, true); gl.depthMask(false); };
     const seen = s.boxes && visible(s.boxes, cam, W, H, Math.PI * dotted * dotted / 4, lamps, s.spots), marked = (vao, part, list, n, grow, behind) => {
-      if (!list.length) return; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, s.boxes.names); gl.bufferData(gl.ARRAY_BUFFER, new Uint16Array(list), gl.STREAM_DRAW); gl.vertexAttribIPointer(5, 2, gl.UNSIGNED_SHORT, 0, 0);
+      if (!list.length) return; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, (s.boxes || s.road).names); gl.bufferData(gl.ARRAY_BUFFER, new Uint16Array(list), gl.STREAM_DRAW); gl.vertexAttribIPointer(5, 2, gl.UNSIGNED_SHORT, 0, 0);
       as(part, grow, behind); gl.drawArraysInstanced(part === 8 ? gl.TRIANGLES : gl.POINTS, 0, n, list.length / 2);
     };
     if (seen) { gl.bindTexture(gl.TEXTURE_2D, s.boxes.texture); gl.uniform3fv(U.spot, Array.from({ length: 24 }, (_, i) => s.spots?.[Math.floor(i / 3)]?.[i % 3] ?? 0)); marked(s.even.side, 8, seen.hull.flat(), 6, 0, .004); }
@@ -324,20 +390,25 @@ export function brush() {
     if (seen) for (let i = s.front || 0; i < s.boxes.layers; i++) layer(i);
     if (s.car) {
     s.wheels.forEach(o => dots(o, 1)); only(() => s.wheels.forEach(o => hide(o, 2., .02)));
-    dots(s.car, 1); set(null, s.car.turn, s.car.put); as(5); const m = Math.ceil(Math.max(...s.size) / .125); gl.uniform2i(U.rows, m, 0); const near = cam.focal / Math.max(.6, dot(add(s.car.put, cam.eye, -1), cam.ahead) - .9); laid(5, s.even.square, Math.min(4096, Math.ceil(.0625 * near * near * .7 / (Math.PI * dotted * dotted / 4))), m * m);
+    dots(s.car, 1); if (s.size) { set(null, s.car.turn, s.car.put); as(5); const m = Math.ceil(Math.max(...s.size) / .125); gl.uniform2i(U.rows, m, 0); const near = cam.focal / Math.max(.6, dot(add(s.car.put, cam.eye, -1), cam.ahead) - .9); laid(5, s.even.square, Math.min(4096, Math.ceil(.0625 * near * near * .7 / (Math.PI * dotted * dotted / 4))), m * m); }
     only(() => things.forEach(o => hide(o, 3.2, 0)));
+    }
+    if (s.road) {
+      const field = s.field; gl.uniform4fv(U.field, field); gl.uniform1f(U.start, s.road.start); gl.bindTexture(gl.TEXTURE_2D, s.road.texture);
+      pieces(s.road, cam, W, H, Math.PI * dotted * dotted / 4, field).forEach((g, k) => marked(s.even.box, 9, g, Math.min(4096, Math.round(32 * 2 ** (k / 2))))); gl.depthMask(true); return;
     }
     const lines = 26, M = Math.ceil(cam.focal / gap * 1.5 / 2) * 2; gl.uniform2i(U.rows, lines, M); gl.uniform4f(U.grid, Math.cos(s.lines), Math.sin(s.lines), 2, gap); as(6); free(6, gl.POINTS, lines * 2 * M * 6);
     gl.depthMask(true);
   }
-  const kept = {}, read = { 'jamn.bin': even, 'landar.bin': flight, 'lagerrundan.bin': room, 'hinder.bin': room };
+  const kept = {}, read = { 'jamn.bin': even, 'landar.bin': flight, 'fordon.bin': drive, 'lagerrundan.bin': room, 'hinder.bin': room };
   const load = name => kept[name] ||= fetch(new URL('dots/' + name, import.meta.url)).then(r => { if (!r.ok) throw Error(name + ' ' + r.status); return r.arrayBuffer(); }).then(read[name] || thing);
-  return { canvas, gl, load, draw, boxes };
+  return { canvas, gl, load, draw, boxes, street };
 }
 
 // --- the jobs. shown: from when to when a tile shows the flight, still: the moment it shows when it stands still, both in seconds, or from the end if below nought ---
 const WHEEL = .185, HALF = .062, DOWN = .56;     // a wheel's radius and half its width, and how far under the deck's middle the ground is: see carrier.py
 const POSTS = [[112, 36, 1.45], [-150, 12, .12], [30, 20, .40], [-60, 70, .24], [180, -45, .03]];
+const ROAD = [[125, 42, 1.30], [-105, 18, .90], [25, 22, .62], [-60, 70, .22], [180, -45, .03]];     // more from the right, since the camera sees that side of the car
 const AISLE = [[118, 50, 1.05], [-118, 50, .80], [20, 15, .34], [-60, 70, .20], [180, -45, .03]];     // lamps on both sides above
 export const jobs = {
   landar: {
@@ -476,6 +547,32 @@ Object.assign(jobs, {
     },
   },
 });
+const AXLES = 3.085, OUT = .775, TYRE = .388;           // between the car's axles, how far out its wheels are, and their radius: see pickup.py
+Object.assign(jobs, {
+  fordon: {
+    files: ['fordon.bin', 'jamn.bin', 'drone-runt.bin', 'bil.bin', 'bilhjul.bin'], shown: [1, 15], still: 2.6, whole: true,
+    ready([go, even, drone, car, wheel], boxes, street) {
+      const road = street(go), feet = [0, AXLES].flatMap(x => [OUT, -OUT].map(y => [x, y, TYRE]));
+      return {
+        go,
+        at(t) {
+          // the front wheels steer as much as the car's way bends there, and each wheel rolls as far as it has gone
+          const s = go.at(t), turn = course(s.course), front = course(s.course + Math.atan(AXLES * s.bend));
+          return { even, road, field: [.0035, 4, 26, 120], lamps: ROAD, gain: 2.4, edge: 5, drone: { thing: drone, turn: s.turn, put: s.p }, car: { thing: car, turn, put: s.deck }, wheels: feet.map((o, i) => ({ thing: wheel, turn: both(i > 1 ? front : turn, rolled((s.far - o[1] * s.course) / TYRE + i * 1.7)), put: add(s.deck, moved(turn, o)) })) };
+        },
+        /** the camera flies behind the drone, above it, and looks along the road. It is slower than the drone: it evens out its way over a second or two, so that each time the drone leans, swings out or drops back it is seen to move. On a wide screen it keeps to the right, so that the drone and the car stand side by side */
+        camera(W, H) {
+          const tall = ease(1.5, .7, W / H), mix = (a, b) => a + (b - a) * tall, focal = mix(1.45, 1.2) * H, back = mix(3.8, 5), side = mix(-1.6, -.6), high = mix(1.47, 2.7), yaw = mix(.2, .06), down = mix(.265, .345);
+          const all = Array.from({ length: go.count }, (_, k) => go.at(k / go.rate)), speed = all.at(-1).far / go.lasts, rows = calm(all.map((s, k) => [s.far + s.off[0] - k / go.rate * speed, s.aside + s.off[1], s.off[2]]), go.rate * mix(.95, .75));
+          return (t, turn = [0, 0]) => {
+            const [x, y, z] = along(rows, t * go.rate), s = x + t * speed, a = go.way(s + 16) + yaw, eye = add(go.on(s - back, y + side), [0, 0, z + high]);
+            return eyed(eye, add(eye, [Math.cos(a) * Math.cos(down), Math.sin(a) * Math.cos(down), -Math.sin(down)], back), focal, turn.map(a => a * .5));
+          };
+        },
+      };
+    },
+  },
+});
 const IN = .7, HOLD = .9, FADE = .8, REST = .35;       // seconds: dots come in, and at the end the last picture stands, its dots drop out, and all is dark
 
 /** the page: one scene moves at a time, and a press opens it over the whole window */
@@ -486,7 +583,7 @@ export function show() {
   let on = null, frame = 0, last = 0, came = false, paint; const ready = {}, turn = [0, 0], aim = [0, 0];
   try { paint = brush(); } catch (e) { return fail(e); }
   paint.canvas.addEventListener('webglcontextlost', () => fail(Error('the picture was lost')));
-  const scene = name => ready[name] ||= Promise.all(jobs[name].files.map(paint.load)).then(files => jobs[name].ready(files, paint.boxes));
+  const scene = name => ready[name] ||= Promise.all(jobs[name].files.map(paint.load)).then(files => jobs[name].ready(files, paint.boxes, paint.street));
   /** a place where a scene is drawn */
   function place(name, canvas, big) {
     const o = { name, canvas, big, t: 0, seen: big, ink: canvas.getContext('2d', { alpha: false }) };
